@@ -30,12 +30,32 @@ async function fetchTagGroups(hg, ctx) {
     return groups;
 }
 
+// 获取热播榜原始数据，供首页预览和「查看更多」共用
+async function fetchHotRank(hg, ctx) {
+    const res = await hg.http.fetch({
+        url: "https://huangguoai.com/api/ranks/hot",
+        headers: { Accept: "application/json" },
+        responseType: "json",
+        signal: ctx.signal,
+    });
+
+    if (!res.ok) {
+        throw new hg.PluginError("UPSTREAM_ERROR", "读取热播榜失败，HTTP " + res.status);
+    }
+
+    const body = res.data;
+    if (body?.status === 0) {
+        throw new hg.PluginError("UPSTREAM_ERROR", body.msg || "读取热播榜失败");
+    }
+    return body?.data;
+}
+
 // 获取标签下的视频列表
-async function fetchVideoPage(hg, tagName, page, size, ctx) {
+async function fetchVideoPage(hg, tagName, page, size, ctx, categoryId) {
     const path = tagName ? "/api/videos/tag/" + encodeURIComponent(tagName) : "/api/videos";
     const res = await hg.http.fetch({
         url: "https://huangguoai.com" + path,
-        query: { page, size },
+        query: categoryId == null ? { page, size } : { page, size, cate_id: categoryId },
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -162,6 +182,32 @@ function toVideoPage(hg, data, page, size) {
         };
         const cover = coverRef(row.cover);
         if (cover) item.cover = cover;
+
+        if (row.episode_count != null && row.episode_count !== "") {
+            const count = Number(row.episode_count);
+            if (Number.isInteger(count) && count >= 0) {
+                item.episodeCount = count;
+            }
+        }
+
+        if (row.created_at != null && row.created_at !== "") {
+            const value = String(row.created_at).trim();
+            let timestamp;
+
+            if (/^\d{10}$/.test(value)) {
+                timestamp = Number(value) * 1000;
+            } else if (/^\d{13}$/.test(value)) {
+                timestamp = Number(value);
+            } else {
+                timestamp = Date.parse(value.replace(" ", "T"));
+            }
+
+            if (Number.isFinite(timestamp)) {
+                item.publishedAt = timestamp;
+                item.year = new Date(timestamp).getFullYear();
+            }
+        }
+
         items.push(item);
     }
 
@@ -182,6 +228,55 @@ function toVideoPage(hg, data, page, size) {
 
 export default function (hg) {
     return {
+        home: {
+            async getSections(params, ctx) {
+                const size = 12;
+                const [hot, latest, manju, duanju] = await Promise.all([
+                    fetchHotRank(hg, ctx),
+                    fetchVideoPage(hg, undefined, 1, size, ctx),
+                    fetchVideoPage(hg, undefined, 1, size, ctx, "25"),
+                    fetchVideoPage(hg, undefined, 1, size, ctx, "24"),
+                ]);
+
+                const sections = [
+                    { id: "rank:hot", title: "热播榜", layout: "grid", data: hot, more: true },
+                    { id: "latest", title: "最近更新", layout: "grid", data: latest, more: true },
+                    { id: "cate:24", title: "短剧", layout: "grid", data: duanju, more: true },
+                    { id: "cate:25", title: "漫剧", layout: "grid", data: manju, more: true },
+                ];
+
+                return {
+                    items: sections.map(({ id, title, layout, data, more }) => ({
+                        id,
+                        title,
+                        layout,
+                        imageAspect: "portrait",
+                        items: toVideoPage(hg, data, 1, size).items.slice(0, size),
+                        more: more === true,
+                    })),
+                    next: null,
+                };
+            },
+            async listSection(params, ctx) {
+                const id = params.sectionId;
+                const page = Math.max(1, parseInt(params.cursor, 10) || 1);
+                const size = Math.min(50, Math.max(1, parseInt(params.limit, 10) || 9));
+
+                if (id === "rank:hot") {
+                    const data = await fetchHotRank(hg, ctx);
+                    const { items } = toVideoPage(hg, data, 1, size);
+                    return { items, next: null };
+                }
+
+                if (id !== "latest" && id !== "cate:25" && id !== "cate:24") {
+                    return { items: [], next: null };
+                }
+
+                const categoryId = id === "latest" ? undefined : id.slice(5);
+                const data = await fetchVideoPage(hg, undefined, page, size, ctx, categoryId);
+                return toVideoPage(hg, data, page, size);
+            },
+        },
         catalog: {
             async getCategories(params, ctx) {
                 const groups = await fetchTagGroups(hg, ctx);
