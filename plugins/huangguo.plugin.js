@@ -1,6 +1,7 @@
 export const meta = {
     id: "huangguo.plugin",
     name: "黄果短剧",
+    description: "黄果短剧内容源，支持按题材分组筛选标签、分页浏览作品、关键词搜索、查看作品详情和分集，以及 HLS 播放",
     version: "1.0.0",
     protocol: 1,
     mature: true,
