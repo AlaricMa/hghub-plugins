@@ -191,7 +191,7 @@ async function fetchPlayback(hg: HostApi, mediaId: string, episodeId: string, ct
     return data;
 }
 
-// 根据关键词搜索作品。
+// 根据关键词搜索作品
 async function fetchSearchPage(hg: HostApi, keyword: string, page: number, size: number, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
         url: "https://huangguoai.com/api/search",
@@ -316,7 +316,7 @@ export default function (hg: HostApi): Plugin {
                         layout,
                         imageAspect: "portrait",
                         items: toVideoPage(hg, data, 1, size).items.slice(0, size),
-                        more: more === true,
+                        more: more,
                     })),
                     next: null,
                 };
@@ -384,7 +384,17 @@ export default function (hg: HostApi): Plugin {
                 const tagName = params.filters?.tag?.[0];
                 const page = Math.max(1, parseInt(params.cursor ?? "", 10) || 1);
                 const size = 9;
-                const data = await fetchVideoPage(hg, tagName, page, size, ctx);
+
+                if (tagName) {
+                    const data = await fetchVideoPage(hg, tagName, page, size, ctx);
+                    return toVideoPage(hg, data, page, size);
+                }
+
+                const groups = await fetchTagGroups(hg, ctx);
+                const group = groups.find((item) => item && "group:" + item.id === params.categoryId);
+                if (!group?.name) return { items: [], next: null };
+
+                const data = await fetchSearchPage(hg, group.name, page, size, ctx);
                 return toVideoPage(hg, data, page, size);
             },
         },
