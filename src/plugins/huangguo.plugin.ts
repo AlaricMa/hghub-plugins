@@ -1,3 +1,60 @@
+import type {
+    CallContext,
+    Episode,
+    HostApi,
+    ImageRef,
+    MediaDetail,
+    MediaItem,
+    Page,
+    Plugin,
+    PluginMeta,
+    Stream,
+} from "../types/protocol";
+
+interface ApiResponse<T> {
+    status?: number;
+    msg?: string;
+    data?: T;
+}
+
+interface TagGroup {
+    id: string | number;
+    name: string;
+    tags?: { name: string }[];
+}
+
+interface VideoRow {
+    id?: string | number;
+    video_id?: string | number;
+    title?: string;
+    cover?: string;
+    episode_count?: number | string;
+    created_at?: number | string;
+}
+
+type VideoList =
+    | VideoRow[]
+    | {
+          items?: VideoRow[];
+          videos?: VideoRow[];
+          list?: VideoRow[];
+          pagination?: { pages?: number | string; total?: number | string; size?: number | string };
+      };
+
+interface VideoDetail {
+    title: string;
+    cover?: string;
+    description?: string;
+    synopsis?: string;
+    episodes?: { ep_num?: number | string; title?: string; status?: number }[];
+}
+
+type StreamKey = "main" | "hevc" | "preview";
+interface Playback {
+    streams: Partial<Record<StreamKey, string>>;
+    cdn?: { authKey?: string; authValue?: string };
+}
+
 export const meta = {
     id: "huangguo.plugin",
     name: "黄果短剧",
@@ -5,11 +62,11 @@ export const meta = {
     version: "1.0.0",
     protocol: 1,
     mature: true,
-};
+} satisfies PluginMeta;
 
 // 获取站点的原始标签分组
-async function fetchTagGroups(hg, ctx) {
-    const res = await hg.http.fetch({
+async function fetchTagGroups(hg: HostApi, ctx: CallContext) {
+    const res = await hg.http.fetch<ApiResponse<{ categories?: TagGroup[] }>>({
         url: "https://huangguoai.com/api/tags",
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -31,8 +88,8 @@ async function fetchTagGroups(hg, ctx) {
 }
 
 // 获取热播榜原始数据，供首页预览和「查看更多」共用
-async function fetchHotRank(hg, ctx) {
-    const res = await hg.http.fetch({
+async function fetchHotRank(hg: HostApi, ctx: CallContext) {
+    const res = await hg.http.fetch<ApiResponse<VideoList>>({
         url: "https://huangguoai.com/api/ranks/hot",
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -51,9 +108,16 @@ async function fetchHotRank(hg, ctx) {
 }
 
 // 获取标签下的视频列表
-async function fetchVideoPage(hg, tagName, page, size, ctx, categoryId) {
+async function fetchVideoPage(
+    hg: HostApi,
+    tagName: string | undefined,
+    page: number,
+    size: number,
+    ctx: CallContext,
+    categoryId?: string,
+) {
     const path = tagName ? "/api/videos/tag/" + encodeURIComponent(tagName) : "/api/videos";
-    const res = await hg.http.fetch({
+    const res = await hg.http.fetch<ApiResponse<VideoList>>({
         url: "https://huangguoai.com" + path,
         query: categoryId == null ? { page, size } : { page, size, cate_id: categoryId },
         headers: { Accept: "application/json" },
@@ -72,8 +136,8 @@ async function fetchVideoPage(hg, tagName, page, size, ctx, categoryId) {
 }
 
 // 根据作品 ID 获取详情和分集
-async function fetchVideoDetail(hg, id, ctx) {
-    const res = await hg.http.fetch({
+async function fetchVideoDetail(hg: HostApi, id: string, ctx: CallContext) {
+    const res = await hg.http.fetch<ApiResponse<VideoDetail>>({
         url: "https://huangguoai.com/api/videos/" + encodeURIComponent(id),
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -98,12 +162,12 @@ async function fetchVideoDetail(hg, id, ctx) {
 }
 
 // 根据作品 ID 和集号获取播放线路
-async function fetchPlayback(hg, mediaId, episodeId, ctx) {
+async function fetchPlayback(hg: HostApi, mediaId: string, episodeId: string, ctx: CallContext) {
     const origin = "https://huangguoai.com";
     const path =
         "/api/videos/" + encodeURIComponent(mediaId) + "/episodes/" + encodeURIComponent(episodeId) + "/playback";
 
-    const res = await hg.http.fetch({
+    const res = await hg.http.fetch<ApiResponse<Playback>>({
         url: origin + path,
         method: "POST",
         headers: { Accept: "application/json", Referer: origin + "/" },
@@ -128,8 +192,8 @@ async function fetchPlayback(hg, mediaId, episodeId, ctx) {
 }
 
 // 根据关键词搜索作品。
-async function fetchSearchPage(hg, keyword, page, size, ctx) {
-    const res = await hg.http.fetch({
+async function fetchSearchPage(hg: HostApi, keyword: string, page: number, size: number, ctx: CallContext) {
+    const res = await hg.http.fetch<ApiResponse<VideoList>>({
         url: "https://huangguoai.com/api/search",
         query: { q: keyword, page, size },
         headers: { Accept: "application/json" },
@@ -149,7 +213,7 @@ async function fetchSearchPage(hg, keyword, page, size, ctx) {
 }
 
 // 将作品封面地址转换为 Hghub 可读取的图片引用
-function coverRef(url) {
+function coverRef(url: unknown): ImageRef | undefined {
     if (typeof url !== "string" || !url.trim()) return undefined;
     if (!/^https?:\/\/pic\./i.test(url)) return url;
     return {
@@ -164,8 +228,8 @@ function coverRef(url) {
 }
 
 // 将站点返回的一页作品转换为 Hghub 的分页结果
-function toVideoPage(hg, data, page, size) {
-    const rows = [data, data?.items, data?.videos, data?.list].find(Array.isArray);
+function toVideoPage(hg: HostApi, data: VideoList | undefined, page: number, size: number): Page<MediaItem> {
+    const rows = Array.isArray(data) ? data : [data?.items, data?.videos, data?.list].find(Array.isArray);
     if (!rows) {
         throw new hg.PluginError("UPSTREAM_CHANGED", "响应中找不到作品列表");
     }
@@ -175,7 +239,7 @@ function toVideoPage(hg, data, page, size) {
         const id = row?.id ?? row?.video_id;
         if (id == null || !row.title) continue;
 
-        const item = {
+        const item: MediaItem = {
             id: String(id),
             title: String(row.title),
             type: "short",
@@ -211,7 +275,7 @@ function toVideoPage(hg, data, page, size) {
         items.push(item);
     }
 
-    const pagination = data.pagination;
+    const pagination = Array.isArray(data) ? undefined : data?.pagination;
     let hasMore = rows.length >= size;
     if (pagination?.pages != null) {
         hasMore = page < Number(pagination.pages);
@@ -226,7 +290,7 @@ function toVideoPage(hg, data, page, size) {
     };
 }
 
-export default function (hg) {
+export default function (hg: HostApi): Plugin {
     return {
         home: {
             async getSections(params, ctx) {
@@ -243,7 +307,7 @@ export default function (hg) {
                     { id: "latest", title: "最近更新", layout: "grid", data: latest, more: true },
                     { id: "cate:24", title: "短剧", layout: "grid", data: duanju, more: true },
                     { id: "cate:25", title: "漫剧", layout: "grid", data: manju, more: true },
-                ];
+                ] as const;
 
                 return {
                     items: sections.map(({ id, title, layout, data, more }) => ({
@@ -259,8 +323,8 @@ export default function (hg) {
             },
             async listSection(params, ctx) {
                 const id = params.sectionId;
-                const page = Math.max(1, parseInt(params.cursor, 10) || 1);
-                const size = Math.min(50, Math.max(1, parseInt(params.limit, 10) || 9));
+                const page = Math.max(1, parseInt(params.cursor ?? "", 10) || 1);
+                const size = Math.min(50, Math.max(1, parseInt(String(params.limit), 10) || 9));
 
                 if (id === "rank:hot") {
                     const data = await fetchHotRank(hg, ctx);
@@ -318,7 +382,7 @@ export default function (hg) {
             },
             async list(params, ctx) {
                 const tagName = params.filters?.tag?.[0];
-                const page = Math.max(1, parseInt(params.cursor, 10) || 1);
+                const page = Math.max(1, parseInt(params.cursor ?? "", 10) || 1);
                 const size = 9;
                 const data = await fetchVideoPage(hg, tagName, page, size, ctx);
                 return toVideoPage(hg, data, page, size);
@@ -329,7 +393,7 @@ export default function (hg) {
                 const keyword = String(params.query ?? "").trim();
                 if (!keyword) return { items: [], next: null };
 
-                const page = Math.max(1, parseInt(params.cursor, 10) || 1);
+                const page = Math.max(1, parseInt(params.cursor ?? "", 10) || 1);
                 const size = 9;
                 const data = await fetchSearchPage(hg, keyword, page, size, ctx);
                 return toVideoPage(hg, data, page, size);
@@ -348,7 +412,8 @@ export default function (hg) {
                     const number = Number(row?.ep_num);
                     if (!Number.isFinite(number) || number <= 0) continue;
 
-                    const episode = {
+                    const episode: Episode & { episodeNumber: number } = {
+                        index: 0,
                         id: String(number),
                         episodeNumber: number,
                         label: "第 " + number + " 集",
@@ -366,7 +431,7 @@ export default function (hg) {
                     episode.index = i + 1;
                 });
 
-                const detail = {
+                const detail: MediaDetail = {
                     id,
                     title: String(data.title),
                     type: "short",
@@ -389,22 +454,23 @@ export default function (hg) {
                 }
 
                 const data = await fetchPlayback(hg, mediaId, episodeId, ctx);
-                const headers = { Referer: "https://huangguoai.com/" };
+                const headers: Record<string, string> = { Referer: "https://huangguoai.com/" };
                 if (data.cdn?.authKey && data.cdn?.authValue) {
                     headers[data.cdn.authKey] = data.cdn.authValue;
                 }
 
                 const labels = { main: "主线", hevc: "HEVC", preview: "预览" };
-                const order = params.codecs?.[0] === "hevc" ? ["hevc", "main", "preview"] : ["main", "hevc", "preview"];
+                const order: StreamKey[] =
+                    params.codecs?.[0] === "hevc" ? ["hevc", "main", "preview"] : ["main", "hevc", "preview"];
 
                 const streams = [];
-                const seen = new Set();
+                const seen = new Set<string>();
                 for (const key of order) {
                     const url = data.streams[key];
                     if (typeof url !== "string" || !url || seen.has(url)) continue;
                     seen.add(url);
 
-                    const stream = { url, kind: "media", format: "hls", label: labels[key], headers };
+                    const stream: Stream = { url, kind: "media", format: "hls", label: labels[key], headers };
                     if (key === "hevc") stream.codec = "hevc";
                     streams.push(stream);
                 }
