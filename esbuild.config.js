@@ -1,18 +1,18 @@
-import { cpSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, globSync, mkdirSync, writeFileSync } from "node:fs";
 import { isIP } from "node:net";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
-const result = await build({
-    entryPoints: ["src/plugins/*.plugin.ts"],
+await build({
+    entryPoints: ["src/plugins/**/*.plugin.ts"],
     outdir: "dist/plugins",
+    entryNames: "[name]",
     bundle: true,
     minify: true,
     format: "esm",
     platform: "browser",
     target: "es2020",
     logLevel: "info",
-    metafile: true,
 });
 
 cpSync("src/classifys", "dist", { recursive: true });
@@ -25,12 +25,11 @@ const quantumultTypes = {
 };
 const rulesByType = new Map(Object.keys(quantumultTypes).map((type) => [type, new Set()]));
 const validDomainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
-for (const [file, output] of Object.entries(result.metafile.outputs)) {
-    if (!output.entryPoint) continue;
+for (const file of globSync("src/plugins/**/*.proxy.ts")) {
     const { proxyRules = [] } = await import(pathToFileURL(file).href);
-    if (!Array.isArray(proxyRules)) throw new Error(`${output.entryPoint}: proxyRules must be an array`);
+    if (!Array.isArray(proxyRules)) throw new Error(`${file}: proxyRules must be an array`);
     for (const [index, rule] of proxyRules.entries()) {
-        const location = `${output.entryPoint}: proxyRules[${index}]`;
+        const location = `${file}: proxyRules[${index}]`;
         if (rule === null || typeof rule !== "object" || Array.isArray(rule)) {
             throw new Error(`${location} must be an object`);
         }

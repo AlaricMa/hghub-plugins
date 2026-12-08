@@ -9,7 +9,8 @@ import type {
     Plugin,
     PluginMeta,
     Stream,
-} from "../types/protocol";
+} from "../../types/protocol";
+import { apiURL, baseURL, encryptedCoverURLPattern } from "./huangguo.proxy";
 
 interface ApiResponse<T> {
     status?: number;
@@ -64,15 +65,10 @@ export const meta = {
     mature: true,
 } satisfies PluginMeta;
 
-const siteDomain = "huangguoai.com";
-const baseURL = `https://${siteDomain}`;
-
-export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: siteDomain }] as const;
-
 // 获取站点的原始标签分组
 async function fetchTagGroups(hg: HostApi, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<{ categories?: TagGroup[] }>>({
-        url: `${baseURL}/api/tags`,
+        url: apiURL.tags,
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -95,7 +91,7 @@ async function fetchTagGroups(hg: HostApi, ctx: CallContext) {
 // 获取热播榜原始数据，供首页预览和「查看更多」共用
 async function fetchHotRank(hg: HostApi, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
-        url: `${baseURL}/api/ranks/hot`,
+        url: apiURL.hotRank,
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -121,9 +117,8 @@ async function fetchVideoPage(
     ctx: CallContext,
     categoryId?: string,
 ) {
-    const path = tagName ? "/api/videos/tag/" + encodeURIComponent(tagName) : "/api/videos";
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
-        url: baseURL + path,
+        url: apiURL.videoPage(tagName),
         query: categoryId == null ? { page, size } : { page, size, cate_id: categoryId },
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -143,7 +138,7 @@ async function fetchVideoPage(
 // 根据作品 ID 获取详情和分集
 async function fetchVideoDetail(hg: HostApi, id: string, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoDetail>>({
-        url: `${baseURL}/api/videos/${encodeURIComponent(id)}`,
+        url: apiURL.videoDetail(id),
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -168,10 +163,8 @@ async function fetchVideoDetail(hg: HostApi, id: string, ctx: CallContext) {
 
 // 根据作品 ID 和集号获取播放线路
 async function fetchPlayback(hg: HostApi, mediaId: string, episodeId: string, ctx: CallContext) {
-    const path = `/api/videos/${encodeURIComponent(mediaId)}/episodes/${encodeURIComponent(episodeId)}/playback`;
-
     const res = await hg.http.fetch<ApiResponse<Playback>>({
-        url: baseURL + path,
+        url: apiURL.playback(mediaId, episodeId),
         method: "POST",
         headers: { Accept: "application/json", Referer: baseURL },
         body: { json: {} },
@@ -197,7 +190,7 @@ async function fetchPlayback(hg: HostApi, mediaId: string, episodeId: string, ct
 // 根据关键词搜索作品
 async function fetchSearchPage(hg: HostApi, keyword: string, page: number, size: number, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
-        url: `${baseURL}/api/search`,
+        url: apiURL.search,
         query: { q: keyword, page, size },
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -218,7 +211,7 @@ async function fetchSearchPage(hg: HostApi, keyword: string, page: number, size:
 // 将作品封面地址转换为 Hghub 可读取的图片引用
 function coverRef(url: unknown): ImageRef | undefined {
     if (typeof url !== "string" || !url.trim()) return undefined;
-    if (!/^https?:\/\/pic\./i.test(url)) return url;
+    if (!encryptedCoverURLPattern.test(url)) return url;
     return {
         url,
         transform: {
