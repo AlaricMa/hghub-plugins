@@ -5,7 +5,7 @@
     "main": "index.js",
     "scripts": {
         "typecheck": "node ./node_modules/typescript7/bin/tsc -p tsconfig.json --noEmit",
-        "build": "node ./node_modules/typescript7/bin/tsc -p tsconfig.json && node -e \"require('node:fs').cpSync('src/classifys', 'dist/classifys', { recursive: true })\"",
+        "build": "node ./node_modules/typescript7/bin/tsc -p tsconfig.json && node -e \"require('node:fs').cpSync('src/classifys', 'dist', { recursive: true })\"",
         "format": "prettier --write \"**/*.{js,ts}\"",
         "lint": "eslint ."
     },
