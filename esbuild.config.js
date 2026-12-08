@@ -51,17 +51,17 @@ for (const [file, output] of Object.entries(result.metafile.outputs)) {
     }
 }
 
-const clashCounts = [];
+const mihomoCounts = [];
 const quantumultCounts = [];
-const clashRules = [];
+const mihomoRules = [];
 const quantumultRules = [];
 for (const [type, values] of rulesByType) {
     if (values.size > 0) {
-        clashCounts.push(`# ${type}: ${values.size}`);
+        mihomoCounts.push(`# ${type}: ${values.size}`);
         quantumultCounts.push(`# ${quantumultTypes[type]}: ${values.size}`);
     }
     for (const value of [...values].sort()) {
-        clashRules.push(`${type},${value}`);
+        mihomoRules.push(`${type},${value}`);
         quantumultRules.push(`${quantumultTypes[type]},${value},HgHub`);
     }
 }
@@ -80,5 +80,5 @@ function writeRuleList(directory, counts, rules) {
     );
 }
 
-writeRuleList("dist/rules/clash", clashCounts, clashRules);
-writeRuleList("dist/rules/quanx", quantumultCounts, quantumultRules);
+writeRuleList("dist/rules/Mihomo", mihomoCounts, mihomoRules);
+writeRuleList("dist/rules/QuantumultX", quantumultCounts, quantumultRules);
