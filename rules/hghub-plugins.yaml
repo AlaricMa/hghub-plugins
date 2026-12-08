@@ -1,0 +1,8 @@
+# NAME: hghubPlugins
+# AUTHOR: AlaricMa
+# REPO: https://github.com/AlaricMa/hghub-plugins
+# UPDATED: 2026-12-08 16:43:10
+# DOMAIN-SUFFIX: 1
+# TOTAL: 1
+payload:
+  - DOMAIN-SUFFIX,huangguoai.com
