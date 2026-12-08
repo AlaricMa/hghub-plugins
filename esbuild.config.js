@@ -53,7 +53,7 @@ for (const [file, output] of Object.entries(result.metafile.outputs)) {
 
 const clashCounts = [];
 const quantumultCounts = [];
-const clashPayload = [];
+const clashRules = [];
 const quantumultRules = [];
 for (const [type, values] of rulesByType) {
     if (values.size > 0) {
@@ -61,26 +61,24 @@ for (const [type, values] of rulesByType) {
         quantumultCounts.push(`# ${quantumultTypes[type]}: ${values.size}`);
     }
     for (const value of [...values].sort()) {
-        clashPayload.push(`  - ${type},${value}`);
+        clashRules.push(`${type},${value}`);
         quantumultRules.push(`${quantumultTypes[type]},${value}`);
     }
 }
-const clashBody = [
-    ...clashCounts,
-    `# TOTAL: ${clashPayload.length}`,
-    clashPayload.length ? "payload:" : "payload: []",
-    ...clashPayload,
-];
 const updated = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" });
-mkdirSync("dist/rules", { recursive: true });
 const header = [
     "# NAME: HgHub",
     "# AUTHOR: AlaricMa",
     "# REPO: https://github.com/AlaricMa/hghub-plugins",
     `# UPDATED: ${updated}`,
 ];
-writeFileSync(
-    "dist/rules/HgHub.list",
-    [...header, ...quantumultCounts, `# TOTAL: ${quantumultRules.length}`, ...quantumultRules, ""].join("\n"),
-);
-writeFileSync("dist/rules/HgHub.yaml", [...header, ...clashBody, ""].join("\n"));
+function writeRuleList(directory, counts, rules) {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(
+        `${directory}/HgHub.list`,
+        [...header, ...counts, `# TOTAL: ${rules.length}`, ...rules, ""].join("\n"),
+    );
+}
+
+writeRuleList("dist/rules/clash", clashCounts, clashRules);
+writeRuleList("dist/rules/quanx", quantumultCounts, quantumultRules);
