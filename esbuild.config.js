@@ -62,7 +62,7 @@ for (const [type, values] of rulesByType) {
     }
     for (const value of [...values].sort()) {
         clashRules.push(`${type},${value}`);
-        quantumultRules.push(`${quantumultTypes[type]},${value}`);
+        quantumultRules.push(`${quantumultTypes[type]},${value},HgHub`);
     }
 }
 const updated = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Shanghai" });
