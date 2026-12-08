@@ -64,7 +64,10 @@ export const meta = {
     mature: true,
 } satisfies PluginMeta;
 
-const baseURL = "https://huangguoai.com";
+const siteDomain = "huangguoai.com";
+const baseURL = `https://${siteDomain}`;
+
+export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: siteDomain }] as const;
 
 // 获取站点的原始标签分组
 async function fetchTagGroups(hg: HostApi, ctx: CallContext) {
