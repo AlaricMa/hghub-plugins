@@ -64,10 +64,12 @@ export const meta = {
     mature: true,
 } satisfies PluginMeta;
 
+const baseURL = "https://huangguoai.com";
+
 // 获取站点的原始标签分组
 async function fetchTagGroups(hg: HostApi, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<{ categories?: TagGroup[] }>>({
-        url: "https://huangguoai.com/api/tags",
+        url: `${baseURL}/api/tags`,
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -90,7 +92,7 @@ async function fetchTagGroups(hg: HostApi, ctx: CallContext) {
 // 获取热播榜原始数据，供首页预览和「查看更多」共用
 async function fetchHotRank(hg: HostApi, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
-        url: "https://huangguoai.com/api/ranks/hot",
+        url: `${baseURL}/api/ranks/hot`,
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -118,7 +120,7 @@ async function fetchVideoPage(
 ) {
     const path = tagName ? "/api/videos/tag/" + encodeURIComponent(tagName) : "/api/videos";
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
-        url: "https://huangguoai.com" + path,
+        url: baseURL + path,
         query: categoryId == null ? { page, size } : { page, size, cate_id: categoryId },
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -138,7 +140,7 @@ async function fetchVideoPage(
 // 根据作品 ID 获取详情和分集
 async function fetchVideoDetail(hg: HostApi, id: string, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoDetail>>({
-        url: "https://huangguoai.com/api/videos/" + encodeURIComponent(id),
+        url: `${baseURL}/api/videos/${encodeURIComponent(id)}`,
         headers: { Accept: "application/json" },
         responseType: "json",
         signal: ctx.signal,
@@ -163,14 +165,12 @@ async function fetchVideoDetail(hg: HostApi, id: string, ctx: CallContext) {
 
 // 根据作品 ID 和集号获取播放线路
 async function fetchPlayback(hg: HostApi, mediaId: string, episodeId: string, ctx: CallContext) {
-    const origin = "https://huangguoai.com";
-    const path =
-        "/api/videos/" + encodeURIComponent(mediaId) + "/episodes/" + encodeURIComponent(episodeId) + "/playback";
+    const path = `/api/videos/${encodeURIComponent(mediaId)}/episodes/${encodeURIComponent(episodeId)}/playback`;
 
     const res = await hg.http.fetch<ApiResponse<Playback>>({
-        url: origin + path,
+        url: baseURL + path,
         method: "POST",
-        headers: { Accept: "application/json", Referer: origin + "/" },
+        headers: { Accept: "application/json", Referer: baseURL },
         body: { json: {} },
         responseType: "json",
         signal: ctx.signal,
@@ -194,7 +194,7 @@ async function fetchPlayback(hg: HostApi, mediaId: string, episodeId: string, ct
 // 根据关键词搜索作品
 async function fetchSearchPage(hg: HostApi, keyword: string, page: number, size: number, ctx: CallContext) {
     const res = await hg.http.fetch<ApiResponse<VideoList>>({
-        url: "https://huangguoai.com/api/search",
+        url: `${baseURL}/api/search`,
         query: { q: keyword, page, size },
         headers: { Accept: "application/json" },
         responseType: "json",
@@ -464,7 +464,7 @@ export default function (hg: HostApi): Plugin {
                 }
 
                 const data = await fetchPlayback(hg, mediaId, episodeId, ctx);
-                const headers: Record<string, string> = { Referer: "https://huangguoai.com/" };
+                const headers: Record<string, string> = { Referer: baseURL };
                 if (data.cdn?.authKey && data.cdn?.authValue) {
                     headers[data.cdn.authKey] = data.cdn.authValue;
                 }
