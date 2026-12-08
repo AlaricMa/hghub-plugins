@@ -10,7 +10,7 @@ import type {
     PluginMeta,
     Stream,
 } from "../../types/protocol";
-import { apiURL, baseURL, encryptedCoverURLPattern } from "./huangguo.proxy";
+import { apiURL, baseURL } from "./huangguo.proxy";
 
 interface ApiResponse<T> {
     status?: number;
@@ -104,6 +104,46 @@ async function fetchHotRank(hg: HostApi, ctx: CallContext) {
     const body = res.data;
     if (body?.status === 0) {
         throw new hg.PluginError("UPSTREAM_ERROR", body.msg || "读取热播榜失败");
+    }
+    return body?.data;
+}
+
+// 获取推荐榜原始数据，供首页预览和「查看更多」共用
+async function fetchRecommendRank(hg: HostApi, ctx: CallContext) {
+    const res = await hg.http.fetch<ApiResponse<VideoList>>({
+        url: apiURL.recommend,
+        headers: { Accept: "application/json" },
+        responseType: "json",
+        signal: ctx.signal,
+    });
+
+    if (!res.ok) {
+        throw new hg.PluginError("UPSTREAM_ERROR", "读取推荐榜失败，HTTP " + res.status);
+    }
+
+    const body = res.data;
+    if (body?.status === 0) {
+        throw new hg.PluginError("UPSTREAM_ERROR", body.msg || "读取推荐榜失败");
+    }
+    return body?.data;
+}
+
+// 获取飙升榜原始数据，供首页预览和「查看更多」共用
+async function fetchPotentialRank(hg: HostApi, ctx: CallContext) {
+    const res = await hg.http.fetch<ApiResponse<VideoList>>({
+        url: apiURL.potential,
+        headers: { Accept: "application/json" },
+        responseType: "json",
+        signal: ctx.signal,
+    });
+
+    if (!res.ok) {
+        throw new hg.PluginError("UPSTREAM_ERROR", "读取飙升榜失败，HTTP " + res.status);
+    }
+
+    const body = res.data;
+    if (body?.status === 0) {
+        throw new hg.PluginError("UPSTREAM_ERROR", body.msg || "读取飙升榜失败");
     }
     return body?.data;
 }
@@ -211,7 +251,7 @@ async function fetchSearchPage(hg: HostApi, keyword: string, page: number, size:
 // 将作品封面地址转换为 Hghub 可读取的图片引用
 function coverRef(url: unknown): ImageRef | undefined {
     if (typeof url !== "string" || !url.trim()) return undefined;
-    if (!encryptedCoverURLPattern.test(url)) return url;
+    if (!/^https?:\/\/pic\./i.test(url)) return url;
     return {
         url,
         transform: {
@@ -289,18 +329,20 @@ function toVideoPage(hg: HostApi, data: VideoList | undefined, page: number, siz
 export default function (hg: HostApi): Plugin {
     return {
         home: {
-            async getSections(params, ctx) {
-                const size = 12;
-                const [hot, latest, manju, duanju] = await Promise.all([
+            async getSections(_, ctx) {
+                const size = 6;
+                const [hot, recommend, potential, manju, duanju] = await Promise.all([
                     fetchHotRank(hg, ctx),
-                    fetchVideoPage(hg, undefined, 1, size, ctx),
+                    fetchRecommendRank(hg, ctx),
+                    fetchPotentialRank(hg, ctx),
                     fetchVideoPage(hg, undefined, 1, size, ctx, "25"),
                     fetchVideoPage(hg, undefined, 1, size, ctx, "24"),
                 ]);
 
                 const sections = [
                     { id: "rank:hot", title: "热播榜", layout: "grid", data: hot, more: true },
-                    { id: "latest", title: "最近更新", layout: "grid", data: latest, more: true },
+                    { id: "rank:recommend", title: "推荐榜", layout: "grid", data: recommend, more: true },
+                    { id: "rank:potential", title: "飙升榜", layout: "grid", data: potential, more: true },
                     { id: "cate:24", title: "短剧", layout: "grid", data: duanju, more: true },
                     { id: "cate:25", title: "漫剧", layout: "grid", data: manju, more: true },
                 ] as const;
@@ -328,17 +370,28 @@ export default function (hg: HostApi): Plugin {
                     return { items, next: null };
                 }
 
-                if (id !== "latest" && id !== "cate:25" && id !== "cate:24") {
+                if (id === "rank:recommend") {
+                    const data = await fetchRecommendRank(hg, ctx);
+                    const { items } = toVideoPage(hg, data, 1, size);
+                    return { items, next: null };
+                }
+
+                if (id === "rank:potential") {
+                    const data = await fetchPotentialRank(hg, ctx);
+                    const { items } = toVideoPage(hg, data, 1, size);
+                    return { items, next: null };
+                }
+
+                if (id !== "cate:25" && id !== "cate:24") {
                     return { items: [], next: null };
                 }
 
-                const categoryId = id === "latest" ? undefined : id.slice(5);
-                const data = await fetchVideoPage(hg, undefined, page, size, ctx, categoryId);
+                const data = await fetchVideoPage(hg, undefined, page, size, ctx, id.slice(5));
                 return toVideoPage(hg, data, page, size);
             },
         },
         catalog: {
-            async getCategories(params, ctx) {
+            async getCategories(_, ctx) {
                 const groups = await fetchTagGroups(hg, ctx);
                 const categories = [];
                 for (const group of groups) {

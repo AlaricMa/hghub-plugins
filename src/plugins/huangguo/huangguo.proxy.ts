@@ -1,8 +1,9 @@
 const siteDomain = "huangguoai.com";
 
-export const baseURL = `https://${siteDomain}`;
 export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: siteDomain }] as const;
-export const encryptedCoverURLPattern = /^https?:\/\/pic\./i;
+
+export const baseURL = `https://${siteDomain}`;
+
 export const apiURL = {
     tags: `${baseURL}/api/tags`,
     hotRank: `${baseURL}/api/ranks/hot`,
@@ -12,4 +13,6 @@ export const apiURL = {
     playback: (mediaId: string, episodeId: string) =>
         `${baseURL}/api/videos/${encodeURIComponent(mediaId)}/episodes/${encodeURIComponent(episodeId)}/playback`,
     search: `${baseURL}/api/search`,
+    recommend: `${baseURL}/api/ranks/recommend`,
+    potential: `${baseURL}/api/ranks/potential`,
 };
