@@ -5,7 +5,7 @@
     "main": "index.js",
     "scripts": {
         "typecheck": "node ./node_modules/typescript7/bin/tsc -p tsconfig.json --noEmit",
-        "build": "node ./node_modules/typescript7/bin/tsc -p tsconfig.json && node -e \"require('node:fs').cpSync('src/classifys', 'dist', { recursive: true })\"",
+        "build": "pnpm run typecheck && esbuild \"src/plugins/*.plugin.ts\" --bundle --format=esm --platform=browser --target=es2020 --outdir=dist/plugins && node -e \"require('node:fs').cpSync('src/classifys', 'dist', { recursive: true })\"",
         "format": "prettier --write \"**/*.{js,ts}\"",
         "lint": "eslint ."
     },
@@ -23,6 +23,7 @@
     "type": "module",
     "devDependencies": {
         "@eslint/js": "^10.0.1",
+        "esbuild": "^0.28.2",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.1.9",
         "eslint-plugin-prettier": "^5.5.7",
