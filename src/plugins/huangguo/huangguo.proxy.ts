@@ -1,18 +1,13 @@
-const siteDomain = "huangguoai.com";
+export const baseURL = "https://huangguoai.com";
 
-export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: siteDomain }] as const;
+export const EPISODE_PLAYBACK = "/api/videos/:videoId/episodes/:episodeId/playback";
+export const RECOMMENDED_RANK = "/api/ranks/recommend";
+export const HOT_RANK = "/api/ranks/hot";
+export const POTENTIAL_RANK = "/api/ranks/potential";
+export const TAG_GROUP = "/api/tags";
+export const VIDEOS_BY_TAG = "/api/videos/tag/:tag";
+export const VIDEO_DETAIL = "/api/videos/:videoId";
+export const VIDEO_LIST = "/api/videos";
+export const SEARCH = "/api/search";
 
-export const baseURL = `https://${siteDomain}`;
-
-export const apiURL = {
-    tags: `${baseURL}/api/tags`,
-    hotRank: `${baseURL}/api/ranks/hot`,
-    videoPage: (tagName?: string) =>
-        tagName ? `${baseURL}/api/videos/tag/${encodeURIComponent(tagName)}` : `${baseURL}/api/videos`,
-    videoDetail: (id: string) => `${baseURL}/api/videos/${encodeURIComponent(id)}`,
-    playback: (mediaId: string, episodeId: string) =>
-        `${baseURL}/api/videos/${encodeURIComponent(mediaId)}/episodes/${encodeURIComponent(episodeId)}/playback`,
-    search: `${baseURL}/api/search`,
-    recommend: `${baseURL}/api/ranks/recommend`,
-    potential: `${baseURL}/api/ranks/potential`,
-};
+export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: new URL(baseURL).hostname }] as const;
