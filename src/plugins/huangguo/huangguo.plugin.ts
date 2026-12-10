@@ -1,13 +1,26 @@
-import type { HostApi, Plugin, PluginMeta } from "../../types/protocol";
+import type { HostApi, ImageRef, Plugin, PluginMeta } from "../../types/protocol";
 import pluginJson from "../../classifys/all.classify.json" with { type: "json" };
 import createRequest from "../../utils/request";
 import * as proxy from "./huangguo.proxy";
 
 interface ApiResponse<T> {
-    status?: number;
-    msg?: string;
-    data?: T;
+    status: number;
+    msg: string;
+    data: T;
 }
+
+interface VideoRow {
+    video_id: number;
+    cate_name: string;
+    cover: string;
+    title: string;
+    tags: string[];
+    episode_count: number;
+    is_finished: boolean;
+    score: number;
+}
+
+type VideoList = VideoRow[] | { items: VideoRow[] };
 
 const pluginId = "huangguo.plugin";
 const entry = pluginJson.plugins.find((plugin) => plugin.id === pluginId);
@@ -20,7 +33,21 @@ export const meta = { id, name, description, version, protocol: 1 } satisfies Pl
 
 export default function (hg: HostApi): Plugin {
     const { baseURL, RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } = proxy;
-    const request = createRequest(hg, { baseURL });
+    const request = createRequest(hg, { baseURL, responseType: "json" });
+
+    function coverRef(url: unknown): ImageRef | undefined {
+        if (typeof url !== "string" || !url.trim()) return undefined;
+        if (!/^https?:\/\/pic\./i.test(url)) return url;
+        return {
+            url,
+            transform: {
+                type: "aes-cbc",
+                key: "ZjVkOTY1ZGY3NTMzNjI3MA==",
+                iv: "OTdiNjAzOTRhYmMyZmJlMQ==",
+                padding: "none",
+            },
+        };
+    }
 
     return {
         catalog: {
@@ -52,7 +79,20 @@ export default function (hg: HostApi): Plugin {
                     if (response.data.status === 0) {
                         throw new hg.PluginError("UPSTREAM_ERROR", response.data.msg || "读取热播榜失败");
                     }
-                    return response.data.data;
+                    const list = response.data.data;
+                    const rows = Array.isArray(list) ? list : list.items;
+
+                    return {
+                        items: rows.map((item) => ({
+                            id: item.video_id.toString(),
+                            cover: coverRef(item.cover),
+                            title: item.title,
+                            episodeCount: item.episode_count,
+                            status: item.is_finished ? "finished" : "ongoing",
+                            type: item.cate_name === "短剧" ? "short" : "anime",
+                            score: item.score,
+                        })),
+                    };
                 }
                 return {
                     items: [{ id: "1212", title: "1212", type: "short" }],
