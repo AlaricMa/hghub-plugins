@@ -1,8 +1,8 @@
-import { globSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { isIP } from "node:net";
 import { pathToFileURL } from "node:url";
 
-export async function writeProxyRules() {
+export async function writeProxyRules(bases, outdir) {
     const quantumultTypes = {
         DOMAIN: "HOST",
         "DOMAIN-SUFFIX": "HOST-SUFFIX",
@@ -11,7 +11,9 @@ export async function writeProxyRules() {
     };
     const rulesByType = new Map(Object.keys(quantumultTypes).map((type) => [type, new Set()]));
     const validDomainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
-    for (const file of globSync("src/plugins/**/*.proxy.ts")) {
+    for (const base of bases) {
+        const file = base + ".proxy.ts";
+        if (!existsSync(file)) continue;
         const { proxyRules = [] } = await import(pathToFileURL(file).href);
         if (!Array.isArray(proxyRules)) throw new Error(`${file}: proxyRules must be an array`);
         for (const [index, rule] of proxyRules.entries()) {
@@ -65,6 +67,6 @@ export async function writeProxyRules() {
         );
     }
 
-    writeRuleList("dist/rules/Mihomo", mihomoCounts, mihomoRules);
-    writeRuleList("dist/rules/QuantumultX", quantumultCounts, quantumultRules);
+    writeRuleList(`${outdir}/rules/Mihomo`, mihomoCounts, mihomoRules);
+    writeRuleList(`${outdir}/rules/QuantumultX`, quantumultCounts, quantumultRules);
 }

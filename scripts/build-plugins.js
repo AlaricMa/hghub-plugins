@@ -1,10 +1,10 @@
 import { build } from "esbuild";
 
-export async function buildPlugins() {
+export async function buildPlugins(bases, outdir) {
     return build({
         metafile: true,
-        entryPoints: ["src/plugins/**/*.plugin.ts"],
-        outdir: "dist/plugins",
+        entryPoints: bases.map((base) => base + ".plugin.ts"),
+        outdir: `${outdir}/plugins`,
         entryNames: "[name]",
         bundle: true,
         minify: true,
