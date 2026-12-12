@@ -1,4 +1,4 @@
-import type { HostApi, HttpRequest } from "../types/protocol";
+import type { HostApi, HttpRequest } from "../types/protocol.d.ts";
 
 type RequestOptions = Omit<HttpRequest, "url">;
 type ClientOptions = RequestOptions & { baseURL?: string };

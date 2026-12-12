@@ -1,7 +1,7 @@
-import baseURL, { HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } from "./huanggua.endpoints";
-import type { HostApi, PluginMeta, Plugin, MediaItem } from "../../types/protocol";
-import createRequest from "../../utils/request";
-import { pluginMeta } from "./huanggua.meta";
+import baseURL, { HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } from "./huanggua.endpoints.ts";
+import type { HostApi, PluginMeta, Plugin, MediaItem } from "../../types/protocol.d.ts";
+import createRequest from "../../utils/request.ts";
+import { pluginMeta } from "./huanggua.meta.ts";
 
 const { id, name, description, version, protocol } = pluginMeta;
 export const meta = { id, name, description, version, protocol } satisfies PluginMeta;

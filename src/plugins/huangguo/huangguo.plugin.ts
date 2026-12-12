@@ -1,7 +1,7 @@
-import baseURL, { RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } from "./huangguo.endpoints";
-import type { HostApi, ImageRef, Plugin, PluginMeta } from "../../types/protocol";
-import createRequest from "../../utils/request";
-import { pluginMeta } from "./huangguo.meta";
+import baseURL, { RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } from "./huangguo.endpoints.ts";
+import type { HostApi, ImageRef, Plugin, PluginMeta } from "../../types/protocol.d.ts";
+import createRequest from "../../utils/request.ts";
+import { pluginMeta } from "./huangguo.meta.ts";
 
 interface ApiResponse<T> {
     status: number;
