@@ -10,8 +10,8 @@ export async function writeManifest(metafile) {
         const output = outputsByEntry.get(entry);
         if (!output) throw new Error(`${file}: missing plugin entry ${entry}`);
         const url = `./${posix.relative("dist", output).split("/").map(encodeURIComponent).join("/")}`;
-        const { manifestInfo } = await import(pathToFileURL(file).href);
-        const { id, name, version, description } = manifestInfo;
+        const { pluginMeta } = await import(pathToFileURL(file).href);
+        const { id, name, version, description } = pluginMeta;
         plugins.push({ id, name, version, description, url });
     }
     const manifest = {

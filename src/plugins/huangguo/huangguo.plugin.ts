@@ -1,7 +1,7 @@
+import baseURL, { RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } from "./huangguo.endpoints";
 import type { HostApi, ImageRef, Plugin, PluginMeta } from "../../types/protocol";
-import { manifestInfo } from "./huangguo.meta";
 import createRequest from "../../utils/request";
-import * as proxy from "./huangguo.proxy";
+import { pluginMeta } from "./huangguo.meta";
 
 interface ApiResponse<T> {
     status: number;
@@ -22,11 +22,10 @@ interface VideoRow {
 
 type VideoList = VideoRow[] | { items: VideoRow[] };
 
-const { id, name, description, version, protocol } = manifestInfo;
+const { id, name, description, version, protocol } = pluginMeta;
 export const meta = { id, name, description, version, protocol } satisfies PluginMeta;
 
 export default function (hg: HostApi): Plugin {
-    const { baseURL, RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } = proxy;
     const request = createRequest(hg, { baseURL, responseType: "json" });
 
     function coverRef(url: unknown): ImageRef | undefined {

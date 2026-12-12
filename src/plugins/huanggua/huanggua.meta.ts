@@ -1,4 +1,4 @@
-export const manifestInfo = {
+export const pluginMeta = {
     id: "huanggua.plugin",
     name: "黄瓜短剧",
     version: "1.0.0",

@@ -1,9 +1,9 @@
-import { baseURL, HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } from "./huanggua.proxy";
+import baseURL, { HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } from "./huanggua.endpoints";
 import type { HostApi, PluginMeta, Plugin, MediaItem } from "../../types/protocol";
 import createRequest from "../../utils/request";
-import { manifestInfo } from "./huanggua.meta";
+import { pluginMeta } from "./huanggua.meta";
 
-const { id, name, description, version, protocol } = manifestInfo;
+const { id, name, description, version, protocol } = pluginMeta;
 export const meta = { id, name, description, version, protocol } satisfies PluginMeta;
 
 export default function (hg: HostApi): Plugin {
