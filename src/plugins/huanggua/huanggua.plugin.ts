@@ -1,20 +1,12 @@
+import { baseURL, HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } from "./huanggua.proxy";
 import type { HostApi, PluginMeta, Plugin, MediaItem } from "../../types/protocol";
-import pluginJson from "../../classifys/all.classify.json" with { type: "json" };
 import createRequest from "../../utils/request";
-import * as proxy from "./huanggua.proxy";
-import { VIDEO_INFO } from "./huanggua.proxy";
+import { manifestInfo } from "./huanggua.meta";
 
-const pluginId = "huanggua.plugin";
-const entry = pluginJson.plugins.find((plugin) => plugin.id === pluginId);
-if (!entry) {
-    throw new Error(`all.classify.json 中找不到插件配置：${pluginId}`);
-}
-
-const { id, name, description, version } = entry;
-export const meta = { id, name, description, version, protocol: 1 } satisfies PluginMeta;
+const { id, name, description, version, protocol } = manifestInfo;
+export const meta = { id, name, description, version, protocol } satisfies PluginMeta;
 
 export default function (hg: HostApi): Plugin {
-    const { baseURL, HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } = proxy;
     const request = createRequest(hg, { baseURL, responseType: "text" });
 
     function coverRef(src: string | null | undefined): MediaItem["cover"] {
@@ -42,9 +34,9 @@ export default function (hg: HostApi): Plugin {
         catalog: {
             async getCategories() {
                 return [
-                    { id: "rank:hot", label: "热播榜" },
-                    { id: "rank:recommended", label: "推荐榜" },
-                    { id: "rank:potential", label: "趋势榜" },
+                    { id: HOT_RANK, label: "热播榜" },
+                    { id: RECOMMEND_RANK, label: "推荐榜" },
+                    { id: POTENTIAL_RANK, label: "趋势榜" },
                     { id: "classify:shortDrama", label: "短剧" },
                     { id: "classify:comicDrama", label: "漫剧" },
                 ];
@@ -52,16 +44,8 @@ export default function (hg: HostApi): Plugin {
             async list(params, ctx) {
                 hg.log.info("catalog-list-params：", params);
                 hg.log.info("catalog-list-ctx：", ctx);
-                if (params.categoryId.includes("rank:")) {
-                    let path = "";
-                    if (params.categoryId === "rank:hot") {
-                        path = HOT_RANK;
-                    } else if (params.categoryId === "rank:recommended") {
-                        path = RECOMMEND_RANK;
-                    } else if (params.categoryId === "rank:potential") {
-                        path = POTENTIAL_RANK;
-                    }
-                    const response = await request.get<string>(path);
+                if ([HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK].includes(params.categoryId)) {
+                    const response = await request.get<string>(params.categoryId);
                     if (!response.ok) {
                         throw new hg.PluginError("UPSTREAM_ERROR", `读取页面失败，HTTP ${response.status}`);
                     }
@@ -71,9 +55,7 @@ export default function (hg: HostApi): Plugin {
                         const src = node.first(".hg-rank-item__cover img")?.attr("data-src")?.trim();
                         return { id, title, cover: coverRef(src), type: "short" };
                     });
-                    return {
-                        items: videoGroup,
-                    };
+                    return { items: videoGroup };
                 }
                 return {
                     items: [{ id: "1212", title: "1212", type: "short" }],

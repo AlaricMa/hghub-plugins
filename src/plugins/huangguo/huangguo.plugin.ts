@@ -1,5 +1,5 @@
 import type { HostApi, ImageRef, Plugin, PluginMeta } from "../../types/protocol";
-import pluginJson from "../../classifys/all.classify.json" with { type: "json" };
+import { manifestInfo } from "./huangguo.meta";
 import createRequest from "../../utils/request";
 import * as proxy from "./huangguo.proxy";
 
@@ -22,14 +22,8 @@ interface VideoRow {
 
 type VideoList = VideoRow[] | { items: VideoRow[] };
 
-const pluginId = "huangguo.plugin";
-const entry = pluginJson.plugins.find((plugin) => plugin.id === pluginId);
-if (!entry) {
-    throw new Error(`all.classify.json 中找不到插件配置：${pluginId}`);
-}
-
-const { id, name, description, version } = entry;
-export const meta = { id, name, description, version, protocol: 1 } satisfies PluginMeta;
+const { id, name, description, version, protocol } = manifestInfo;
+export const meta = { id, name, description, version, protocol } satisfies PluginMeta;
 
 export default function (hg: HostApi): Plugin {
     const { baseURL, RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } = proxy;
