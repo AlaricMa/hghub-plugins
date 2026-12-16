@@ -1,5 +1,5 @@
-import baseURL, { RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } from "./huangguo.endpoints.ts";
 import type { HostApi, ImageRef, Plugin, PluginMeta } from "../../types/protocol.d.ts";
+import baseURL, { RECOMMENDED_RANK, HOT_RANK, POTENTIAL_RANK } from "./huangguo.endpoints.ts";
 import createRequest from "../../utils/request.ts";
 import { pluginMeta } from "./huangguo.meta.ts";
 
@@ -44,7 +44,7 @@ export default function (hg: HostApi): Plugin {
 
     return {
         catalog: {
-            async getCategories() {
+            getCategories() {
                 return [
                     { id: "rank:hot", label: "热播榜" },
                     { id: "rank:recommended", label: "推荐榜" },
@@ -67,7 +67,10 @@ export default function (hg: HostApi): Plugin {
                     }
                     const response = await request.get<ApiResponse<VideoList>>(path);
                     if (!response.ok) {
-                        throw new hg.PluginError("UPSTREAM_ERROR", "读取热播榜失败，HTTP " + response.status);
+                        throw new hg.PluginError(
+                            "UPSTREAM_ERROR",
+                            "读取热播榜失败，HTTP " + response.status.toString(),
+                        );
                     }
                     if (response.data.status === 0) {
                         throw new hg.PluginError("UPSTREAM_ERROR", response.data.msg || "读取热播榜失败");
@@ -93,10 +96,10 @@ export default function (hg: HostApi): Plugin {
             },
         },
         media: {
-            async getDetail() {
+            getDetail() {
                 throw new hg.PluginError("UNSUPPORTED", "当前测试版本仅展示分类列表");
             },
-            async resolvePlayback() {
+            resolvePlayback() {
                 throw new hg.PluginError("UNSUPPORTED", "当前测试版本暂未接入播放");
             },
         },
