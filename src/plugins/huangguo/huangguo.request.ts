@@ -1,4 +1,4 @@
-import type { HostApi } from "../../types/protocol.d.ts";
+import type { HostApi, MediaItem, Page, PageParams } from "../../types/protocol.d.ts";
 import createRequest, { type RequestClient } from "../../utils/request.util.ts";
 import { apiResponseSchema, videoPlayDataSchema } from "./huangguo.schema.ts";
 
@@ -29,6 +29,32 @@ export class HttpClient {
             throw new this.hg.PluginError("UPSTREAM_CHANGED", "播放数据格式异常");
         }
         return result.data;
+    }
+
+    async plateList(
+        plate: "original" | "recommend" | "newest",
+        { cursor = "1" }: PageParams,
+    ): Promise<Page<MediaItem>> {
+        const response = await this.request.get(`/${plate}/${cursor}`, {
+            responseType: "text",
+        });
+
+        if (!response.ok) {
+            throw new this.hg.PluginError("UPSTREAM_ERROR", `读取页面失败，HTTP ${response.status.toString()}`);
+        }
+
+        const doc = this.hg.html.parse(response.data);
+
+        const items = doc.select(".hg-drama-card").flatMap((video) => {
+            const id = video.attr("data-track-item-id");
+            const title = video.attr("data-track-item-name");
+            return id && title ? [{ id, title }] : [];
+        });
+        const totalPages = Number(doc.select(".hg-pager__page").at(-1)?.text() ?? "1");
+        const page = Number(cursor);
+        const next = page < totalPages ? String(page + 1) : null;
+
+        return { items, next };
     }
 }
 

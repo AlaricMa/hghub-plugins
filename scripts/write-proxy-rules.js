@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { isIP } from "node:net";
 import { pathToFileURL } from "node:url";
 
@@ -12,8 +12,7 @@ export async function writeProxyRules(bases, outdir) {
     const rulesByType = new Map(Object.keys(quantumultTypes).map((type) => [type, new Set()]));
     const validDomainLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
     for (const base of bases) {
-        const file = base + ".proxy.ts";
-        if (!existsSync(file)) continue;
+        const file = base + ".config.ts";
         const { proxyRules = [] } = await import(pathToFileURL(file).href);
         if (!Array.isArray(proxyRules)) throw new Error(`${file}: proxyRules must be an array`);
         for (const [index, rule] of proxyRules.entries()) {

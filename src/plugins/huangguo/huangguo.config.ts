@@ -1,4 +1,5 @@
 import type { PluginMeta } from "../../types/protocol.d.ts";
+import baseURL from "./huangguo.request.ts";
 
 export const pluginMeta = {
     id: "huangguo.plugin",
@@ -8,21 +9,6 @@ export const pluginMeta = {
     protocol: 1,
 } satisfies PluginMeta;
 
+export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: new URL(baseURL).hostname }] as const;
+
 export const releaseEnabled = true;
-
-const hostname = "huangguoai.com";
-export const baseURL = `https://${hostname}`;
-
-export const endpoints = {
-    episodePlayback: (videoId: string, episodeId: string) => `/api/videos/${videoId}/episodes/${episodeId}/playback`,
-    recommendedRank: "/api/ranks/recommend",
-    hotRank: "/api/ranks/hot",
-    potentialRank: "/api/ranks/potential",
-    tagGroup: "/api/tags",
-    videosByTag: (tag: string) => `/api/videos/tag/${tag}`,
-    videoDetail: (videoId: string) => `/api/videos/${videoId}`,
-    videoList: "/api/videos",
-    search: "/api/search",
-} as const;
-
-export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: hostname }] as const;

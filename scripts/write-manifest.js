@@ -6,7 +6,7 @@ export async function writeManifest(metafile, bases, outdir) {
     const plugins = [];
     const outputsByEntry = new Map(Object.entries(metafile.outputs).map(([output, info]) => [info.entryPoint, output]));
     for (const base of bases) {
-        const file = base + ".meta.ts";
+        const file = base + ".config.ts";
         const entry = base + ".plugin.ts";
         const output = outputsByEntry.get(entry);
         if (!output) throw new Error(`${file}: missing plugin entry ${entry}`);

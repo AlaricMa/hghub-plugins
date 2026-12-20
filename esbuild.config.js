@@ -11,8 +11,8 @@ if (args.length && (args.length !== 1 || !/^--plugins=[\w-]+(?:,[\w-]+)*$/.test(
 }
 const requested = args.length ? new Set(args[0].slice("--plugins=".length).split(",")) : null;
 const bases = [];
-for (const file of globSync("src/plugins/*/*.meta.ts").sort()) {
-    const base = file.replaceAll("\\", "/").slice(0, -".meta.ts".length);
+for (const file of globSync("src/plugins/*/*.config.ts").sort()) {
+    const base = file.replaceAll("\\", "/").slice(0, -".config.ts".length);
     const name = base.split("/").pop();
     const { releaseEnabled } = await import(pathToFileURL(file).href);
     if (requested ? requested.has(name) : releaseEnabled === true) bases.push(base);

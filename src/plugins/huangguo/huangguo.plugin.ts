@@ -1,24 +1,39 @@
 import type { HostApi, Plugin, PluginMeta } from "../../types/protocol.d.ts";
 import { pluginMeta } from "./huangguo.config.ts";
+import { HttpClient } from "./huangguo.request.ts";
 
 const { id, name, description, version, protocol } = pluginMeta;
 export const meta = { id, name, description, version, protocol } satisfies PluginMeta;
 
 export default function (hg: HostApi): Plugin {
+    const httpClient = new HttpClient(hg);
+
     return {
         catalog: {
             getCategories() {
                 return [
+                    { id: "plate:original", label: "黄果原创" },
+                    { id: "plate:recommend", label: "精选推荐" },
+                    { id: "plate:newest", label: "最近上新" },
                     { id: "rank:hot", label: "热播榜" },
-                    { id: "rank:recommended", label: "推荐榜" },
-                    { id: "rank:trend", label: "趋势榜" },
-                    { id: "classify:shortDrama", label: "短剧" },
-                    { id: "classify:comicDrama", label: "漫剧" },
+                    { id: "rank:recommend", label: "推荐榜" },
+                    { id: "rank:potential", label: "飙升榜" },
+                    { id: "classify:duanju", label: "短剧" },
+                    { id: "classify:manju", label: "漫剧" },
                 ];
             },
-            list(params, ctx) {
+            async list(params, ctx) {
                 console.log(params, ctx);
-                return { items: [] };
+                switch (params.categoryId) {
+                    case "plate:original":
+                        return httpClient.plateList("original", params);
+                    case "plate:recommend":
+                        return httpClient.plateList("recommend", params);
+                    case "plate:newest":
+                        return httpClient.plateList("newest", params);
+                    default:
+                        return { items: [], next: null };
+                }
             },
         },
         media: {
