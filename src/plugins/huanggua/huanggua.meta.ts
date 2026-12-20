@@ -6,4 +6,4 @@ export const pluginMeta = {
     protocol: 1 as const,
 };
 
-export const releaseEnabled = true;
+export const releaseEnabled = false;

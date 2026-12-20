@@ -1,3 +1,5 @@
+import baseURL from "./huangguo.request.ts";
+
 export const pluginMeta = {
     id: "huangguo.plugin",
     name: "黄果短剧",
@@ -6,4 +8,6 @@ export const pluginMeta = {
     protocol: 1 as const,
 };
 
-export const releaseEnabled = true;
+export const proxyRules = [{ type: "DOMAIN-SUFFIX", value: new URL(baseURL).hostname }] as const;
+
+export const releaseEnabled = false;

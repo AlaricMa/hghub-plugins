@@ -1,6 +1,6 @@
 import baseURL, { HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK, VIDEO_INFO } from "./huanggua.endpoints.ts";
 import type { HostApi, PluginMeta, Plugin, MediaItem } from "../../types/protocol.d.ts";
-import createRequest from "../../utils/request.ts";
+import createRequest from "../../utils/request.util.ts";
 import { pluginMeta } from "./huanggua.meta.ts";
 
 const { id, name, description, version, protocol } = pluginMeta;
@@ -45,7 +45,7 @@ export default function (hg: HostApi): Plugin {
                 hg.log.info("catalog-list-params：", params);
                 hg.log.info("catalog-list-ctx：", ctx);
                 if ([HOT_RANK, RECOMMEND_RANK, POTENTIAL_RANK].includes(params.categoryId)) {
-                    const response = await request.get<string>(params.categoryId);
+                    const response = await request.get(params.categoryId);
                     if (!response.ok) {
                         throw new hg.PluginError("UPSTREAM_ERROR", `读取页面失败，HTTP ${response.status}`);
                     }
@@ -64,7 +64,7 @@ export default function (hg: HostApi): Plugin {
         },
         media: {
             async getDetail({ id }) {
-                const response = await request.get<string>(VIDEO_INFO.replace(":id", id));
+                const response = await request.get(VIDEO_INFO.replace(":id", id));
                 if (!response.ok) {
                     throw new hg.PluginError("UPSTREAM_ERROR", `读取页面失败，HTTP ${response.status}`);
                 }

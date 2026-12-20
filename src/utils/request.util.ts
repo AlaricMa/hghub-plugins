@@ -23,3 +23,5 @@ export default function createRequest(hg: HostApi, { baseURL, ...defaults }: Cli
         head: createMethod("HEAD"),
     };
 }
+
+export type RequestClient = ReturnType<typeof createRequest>;
