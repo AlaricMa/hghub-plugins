@@ -3,8 +3,8 @@ import type { HostApi, Plugin, PluginMeta } from "../../types/protocol.d.ts";
 import { HttpClient } from "./huangguo.request.ts";
 import { pluginMeta } from "./huangguo.config.ts";
 
-const { id, name, description, version, protocol } = pluginMeta;
-export const meta = { id, name, description, version, protocol } satisfies PluginMeta;
+const { id, name, description, version, protocol, mature } = pluginMeta;
+export const meta = { id, name, description, version, protocol, mature } satisfies PluginMeta;
 
 export default function (hg: HostApi): Plugin {
     const httpClient = new HttpClient(hg);
