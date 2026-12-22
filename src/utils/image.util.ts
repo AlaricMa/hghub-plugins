@@ -1,10 +1,17 @@
-import type { ImageRef } from "../types/protocol.d.ts";
+import type { MediaItem } from "../types/protocol.d.ts";
 
-export function coverRef(url: unknown): ImageRef | undefined {
-    if (typeof url !== "string" || !url.trim()) return undefined;
-    if (!/^https?:\/\/pic\./i.test(url)) return url;
+export function coverRef(src: string | null | undefined, baseURL: string): MediaItem["cover"] {
+    if (!src?.trim()) return undefined;
+    let url: URL;
+    try {
+        url = new URL(src.trim(), baseURL);
+    } catch {
+        return undefined;
+    }
+    const encrypted = url.hostname.startsWith("pic.") || url.pathname === "/api/media/r2-image";
+    if (!encrypted) return url.href;
     return {
-        url,
+        url: url.href,
         transform: {
             type: "aes-cbc",
             key: "ZjVkOTY1ZGY3NTMzNjI3MA==",

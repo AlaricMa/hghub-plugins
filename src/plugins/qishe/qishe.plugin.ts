@@ -1,9 +1,6 @@
-import type { HostApi, Plugin, PluginMeta } from "../../types/protocol";
-import { pluginMeta } from "./qishe.meta.ts";
+import type { Plugin } from "../../types/protocol.d.ts";
+export { pluginMeta as meta } from "./qishe.config.ts";
 
-const { id, name, version, description, protocol } = pluginMeta;
-export const meta = { id, name, version, description, protocol } satisfies PluginMeta;
-
-export default function (hg: HostApi): Plugin {
+export default function (): Plugin {
     return {};
 }
